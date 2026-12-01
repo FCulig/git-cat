@@ -11,6 +11,7 @@
 		05AE71A53F60B74BEDA6D588 /* SidebarItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AE9A6D9BBAC0596FDC800BD /* SidebarItem.swift */; };
 		1685156E0A63A083F9A5EF26 /* PillButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49A15F6ED8EFB2F34236D4AE /* PillButtonStyle.swift */; };
 		2439D9BA75D0384326C2BE07 /* WindowConfigurator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8603B92007C252A3E785A2B /* WindowConfigurator.swift */; };
+		FD3AA237D1F41A0339898219 /* TitleBarDoubleClickArea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22BB9D8A1F7DA09C1C4CF2AF /* TitleBarDoubleClickArea.swift */; };
 		2BF9F2BDDA820DD0ABA7E9CC /* Pods_GitCat.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B7621329D393872906C7DAE0 /* Pods_GitCat.framework */; };
 		2F45BF56F6CA5C159A27D364 /* RecentRepositoriesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5C4DE5D3CF1D5B052A7CE9C /* RecentRepositoriesService.swift */; };
 		396C5F59EC4D4E9EDD57156C /* WelcomeViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F36920FFAD66CABC1B48A48B /* WelcomeViewModel.swift */; };
@@ -134,6 +135,7 @@
 		D0C4EC812C287B5200A96C19 /* DirectorySelectionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectorySelectionViewModel.swift; sourceTree = "<group>"; };
 		D0F9D0862BFFCEC400A18BE4 /* AppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcon.swift; sourceTree = "<group>"; };
 		D8603B92007C252A3E785A2B /* WindowConfigurator.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WindowConfigurator.swift; sourceTree = "<group>"; };
+		22BB9D8A1F7DA09C1C4CF2AF /* TitleBarDoubleClickArea.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TitleBarDoubleClickArea.swift; sourceTree = "<group>"; };
 		D9A982773E2918EC14C21019 /* CatLoaderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CatLoaderView.swift; sourceTree = "<group>"; };
 		DBD16470D1CDDF4A891FDCBA /* DiffView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DiffView.swift; sourceTree = "<group>"; };
 		E3FEDFDCAAE5960E3CF42C84 /* SidebarView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
@@ -281,6 +283,7 @@
 		C10EC1785CAD759C117D3404 /* Window */ = {
 			isa = PBXGroup;
 			children = (
+				22BB9D8A1F7DA09C1C4CF2AF /* TitleBarDoubleClickArea.swift */,
 				D8603B92007C252A3E785A2B /* WindowConfigurator.swift */,
 			);
 			name = Window;
@@ -734,6 +737,7 @@
 				BEB4094C4C749F6129E8AE5C /* CatLoaderView.swift in Sources */,
 				1685156E0A63A083F9A5EF26 /* PillButtonStyle.swift in Sources */,
 				2439D9BA75D0384326C2BE07 /* WindowConfigurator.swift in Sources */,
+				FD3AA237D1F41A0339898219 /* TitleBarDoubleClickArea.swift in Sources */,
 				AC1B3AEC6A3B54D387F4F5A9 /* WelcomeView.swift in Sources */,
 				396C5F59EC4D4E9EDD57156C /* WelcomeViewModel.swift in Sources */,
 				EC339A27A73A6B7FB44E45AB /* RecentRepositoryRowView.swift in Sources */,

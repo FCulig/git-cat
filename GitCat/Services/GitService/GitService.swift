@@ -134,9 +134,10 @@ extension GitService {
         try await performAndRefresh(["\(command.rawValue) \(quotedPaths(of: files))"])
     }
 
-    /// Throws away the file's changes on its side of the index. Can't be undone.
-    @MainActor func discard(_ file: ChangedFile) async throws {
-        try await performAndRefresh(discardCommands(for: file))
+    /// Throws away the files' changes on their side of the index. Can't be undone.
+    @MainActor func discard(_ files: [ChangedFile]) async throws {
+        guard !files.isEmpty else { return }
+        try await performAndRefresh(files.flatMap(discardCommands(for:)))
     }
 
     @MainActor func commit(summary: String, description: String) async throws {

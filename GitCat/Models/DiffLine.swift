@@ -27,3 +27,10 @@ struct DiffLine: Identifiable, Equatable {
     /// Line number in the new version, `nil` for removed lines and hunk headers.
     let newNumber: Int?
 }
+
+extension DiffLine {
+    /// Text renders tabs too wide.
+    var displayText: String {
+        text.replacingOccurrences(of: "\t", with: "    ")
+    }
+}

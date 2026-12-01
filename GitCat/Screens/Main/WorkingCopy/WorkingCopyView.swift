@@ -39,16 +39,13 @@ struct WorkingCopyView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(AppColor.background)
         .overlay(alignment: .bottom) { status }
-        .confirmationDialog("Discard changes to \(viewModel.fileToDiscard?.name ?? "file")?",
-                            isPresented: Binding(get: { viewModel.fileToDiscard != nil },
-                                                 set: { if !$0 { viewModel.fileToDiscard = nil } }),
-                            presenting: viewModel.fileToDiscard) { file in
-            Button("Discard Changes", role: .destructive) { viewModel.discard(file) }
+        .confirmationDialog(viewModel.discardTitle,
+                            isPresented: Binding(get: { !viewModel.filesToDiscard.isEmpty },
+                                                 set: { if !$0 { viewModel.filesToDiscard = [] } })) {
+            Button("Discard Changes", role: .destructive, action: viewModel.discardRequestedFiles)
             Button("Cancel", role: .cancel) { }
-        } message: { file in
-            Text(file.isStaged
-                 ? "Staged changes and any changes made since staging them will be lost. This can't be undone."
-                 : "Unstaged changes will be lost. This can't be undone.")
+        } message: {
+            Text(viewModel.discardMessage)
         }
     }
 }
@@ -87,6 +84,7 @@ private extension WorkingCopyView {
         .disabled(viewModel.operation != nil)
         .padding(.horizontal, 24)
         .frame(height: Self.headerHeight)
+        .background(TitleBarDoubleClickArea())
     }
 
     func busyLabel(_ title: String, isBusy: Bool) -> some View {
@@ -108,9 +106,9 @@ private extension WorkingCopyView {
     @ViewBuilder var detail: some View {
         if let diffViewModel = viewModel.diffViewModel {
             DiffView(viewModel: diffViewModel,
-                     onToggleStage: viewModel.toggleStageOfSelectedFile,
-                     onDiscard: viewModel.requestDiscardOfSelectedFile)
-            .id(diffViewModel.file.id)
+                     onToggleStage: viewModel.toggleStageOfSelectedFiles,
+                     onDiscard: viewModel.requestDiscardOfSelectedFiles)
+            .id(ObjectIdentifier(diffViewModel))
             .transition(.opacity.combined(with: .offset(y: 6)))
         } else if viewModel.isClean {
             cleanWorkingTree

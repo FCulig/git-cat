@@ -28,6 +28,7 @@ final class WorkingCopyViewModel: ObservableObject {
     private let gitService: GitService
     private var cancellables: Set<AnyCancellable> = []
     private var toastTask: Task<Void, Never>?
+    private var selectionAnchor: ChangedFile?
 
     // MARK: - Public properties -
 
@@ -39,14 +40,14 @@ final class WorkingCopyViewModel: ObservableObject {
     @Published private(set) var remotes: [String] = []
     @Published private(set) var lastCommit: CommitSummary?
     @Published private(set) var selectedFile: ChangedFile?
+    @Published private(set) var selectedFiles: [ChangedFile] = []
     @Published private(set) var diffViewModel: DiffViewModel?
     @Published private(set) var operation: WorkingCopyOperation?
     @Published private(set) var toast: String?
     @Published var summary = ""
     @Published var commitDescription = ""
     @Published var pushesAfterCommit = false
-    /// File waiting for the user to confirm that its changes should be thrown away.
-    @Published var fileToDiscard: ChangedFile?
+    @Published var filesToDiscard: [ChangedFile] = []
 
     // MARK: - Initializer -
 
@@ -132,6 +133,19 @@ extension WorkingCopyViewModel {
         "Push \(commitsToPush) commit\(commitsToPush == 1 ? "" : "s") to \(remoteName)"
     }
 
+    var discardTitle: String {
+        guard let file = filesToDiscard.first else { return "" }
+        return filesToDiscard.count == 1
+            ? "Discard changes to \(file.name)?"
+            : "Discard changes to \(filesToDiscard.count) files?"
+    }
+
+    var discardMessage: String {
+        filesToDiscard.first?.isStaged == true
+            ? "Staged changes and any changes made since staging them will be lost. This can't be undone."
+            : "Unstaged changes will be lost. This can't be undone."
+    }
+
     var fetchedMessage: String {
         guard let upstream else { return "Fetched from \(remoteName)" }
         switch upstream.behind {
@@ -145,23 +159,36 @@ extension WorkingCopyViewModel {
 // MARK: - Public methods -
 
 extension WorkingCopyViewModel {
-    func select(_ file: ChangedFile) {
-        guard file.id != selectedFile?.id else { return }
-        selectedFile = file
-        diffViewModel = DiffViewModel(file: file, gitService: gitService)
+    func isSelected(_ file: ChangedFile) -> Bool {
+        selectedFiles.contains { $0.id == file.id }
     }
 
-    func toggleStage(_ file: ChangedFile) {
-        if file.isStaged {
-            perform { [gitService] in try await gitService.unstage([file]) }
+    func select(_ file: ChangedFile, modifiers: NSEvent.ModifierFlags = []) {
+        if modifiers.contains(.shift) {
+            extendSelection(to: file)
+        } else if modifiers.contains(.command) {
+            toggleSelection(of: file)
         } else {
-            perform { [gitService] in try await gitService.stage([file]) }
+            selectionAnchor = file
+            setSelection([file], focusing: file)
         }
     }
 
-    func toggleStageOfSelectedFile() {
-        guard let selectedFile else { return }
-        toggleStage(selectedFile)
+    func actionFiles(for file: ChangedFile) -> [ChangedFile] {
+        isSelected(file) ? selectedFiles : [file]
+    }
+
+    func toggleStage(_ files: [ChangedFile]) {
+        guard let first = files.first else { return }
+        if first.isStaged {
+            perform { [gitService] in try await gitService.unstage(files) }
+        } else {
+            perform { [gitService] in try await gitService.stage(files) }
+        }
+    }
+
+    func toggleStageOfSelectedFiles() {
+        toggleStage(selectedFiles)
     }
 
     func stageAll() {
@@ -174,17 +201,18 @@ extension WorkingCopyViewModel {
         perform { [gitService] in try await gitService.unstage(files) }
     }
 
-    func requestDiscard(_ file: ChangedFile) {
-        fileToDiscard = file
+    func requestDiscard(_ files: [ChangedFile]) {
+        filesToDiscard = files
     }
 
-    func requestDiscardOfSelectedFile() {
-        fileToDiscard = selectedFile
+    func requestDiscardOfSelectedFiles() {
+        filesToDiscard = selectedFiles
     }
 
-    func discard(_ file: ChangedFile) {
-        fileToDiscard = nil
-        perform(successMessage: { _ in "Changes discarded" }) { [gitService] in try await gitService.discard(file) }
+    func discardRequestedFiles() {
+        let files = filesToDiscard
+        filesToDiscard = []
+        perform(successMessage: { _ in "Changes discarded" }) { [gitService] in try await gitService.discard(files) }
     }
 
     func commit() {
@@ -261,8 +289,8 @@ private extension WorkingCopyViewModel {
             unstagedFiles = files.filter { !$0.isStaged }
         }
 
-        // When a file is staged, unstaged or discarded, the next file in the same list gets selected. Once that list
-        // is empty, the file stays selected on its new side of the index.
+        // When files are staged, unstaged or discarded, the next file in the same list gets selected. Once that list
+        // is empty, the files stay selected on their new side of the index.
         let allFiles = stagedFiles + unstagedFiles
         let nextFile = previousFile.flatMap { previous in
             allFiles.first { $0.id == previous.id }
@@ -270,11 +298,69 @@ private extension WorkingCopyViewModel {
                 ?? allFiles.first { $0.path == previous.path }
         } ?? allFiles.first
 
-        selectedFile = nextFile
-        if let nextFile, let diffViewModel, nextFile.id == previousFile?.id {
-            diffViewModel.reload(file: nextFile)
+        let remainingSelection = selectedFiles.compactMap { selected in allFiles.first { $0.id == selected.id } }
+        guard let nextFile else {
+            setSelection([], focusing: nil)
+            return
+        }
+        if nextFile.id == previousFile?.id {
+            setSelection(remainingSelection, focusing: nextFile, reloadsDiffs: true)
+        } else if nextFile.path == previousFile?.path {
+            let movedPaths = Set(selectedFiles.map(\.path))
+            selectionAnchor = nextFile
+            setSelection(allFiles.filter { $0.isStaged == nextFile.isStaged && movedPaths.contains($0.path) },
+                         focusing: nextFile)
         } else {
-            diffViewModel = nextFile.map { DiffViewModel(file: $0, gitService: gitService) }
+            selectionAnchor = nextFile
+            setSelection([nextFile], focusing: nextFile)
+        }
+    }
+
+    func extendSelection(to file: ChangedFile) {
+        let files = file.isStaged ? stagedFiles : unstagedFiles
+        guard let anchor = selectionAnchor,
+              let anchorIndex = files.firstIndex(where: { $0.id == anchor.id }),
+              let index = files.firstIndex(where: { $0.id == file.id }) else {
+            select(file)
+            return
+        }
+        setSelection(Array(files[min(anchorIndex, index)...max(anchorIndex, index)]), focusing: file)
+    }
+
+    func toggleSelection(of file: ChangedFile) {
+        guard selectedFiles.first?.isStaged == file.isStaged else {
+            select(file)
+            return
+        }
+        guard isSelected(file) else {
+            selectionAnchor = file
+            setSelection(selectedFiles + [file], focusing: file)
+            return
+        }
+
+        let remaining = selectedFiles.filter { $0.id != file.id }
+        guard let last = remaining.last else { return }
+        setSelection(remaining, focusing: file.id == selectedFile?.id ? last : selectedFile ?? last)
+    }
+
+    func setSelection(_ files: [ChangedFile], focusing file: ChangedFile?, reloadsDiffs: Bool = false) {
+        // Diffs are shown in the list's order, not in the order the files were clicked.
+        let ids = Set(files.map(\.id))
+        let files = (stagedFiles + unstagedFiles).filter { ids.contains($0.id) }
+        let hasChanged = files.map(\.id) != selectedFiles.map(\.id)
+        selectedFiles = files
+        selectedFile = file
+
+        guard !files.isEmpty else {
+            diffViewModel = nil
+            return
+        }
+        if let diffViewModel, files.contains(where: diffViewModel.contains) {
+            if hasChanged || reloadsDiffs {
+                diffViewModel.reload(files: files)
+            }
+        } else {
+            diffViewModel = DiffViewModel(files: files, gitService: gitService)
         }
     }
 

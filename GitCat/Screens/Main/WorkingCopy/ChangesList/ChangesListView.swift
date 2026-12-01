@@ -114,19 +114,28 @@ private extension ChangesListView {
             .padding(.bottom, 10)
 
             ForEach(files) { file in
-                ChangedFileRowView(file: file, isSelected: file.id == viewModel.selectedFile?.id)
+                let actionFiles = viewModel.actionFiles(for: file)
+                ChangedFileRowView(file: file, isSelected: viewModel.isSelected(file))
                     // Selection reaches past the list's padding.
                     .padding(.horizontal, -10)
-                    .onTapGesture(count: 2) { viewModel.toggleStage(file) }
-                    .simultaneousGesture(TapGesture().onEnded { viewModel.select(file) })
+                    .onTapGesture(count: 2) { viewModel.toggleStage(viewModel.actionFiles(for: file)) }
+                    .simultaneousGesture(TapGesture().onEnded {
+                        viewModel.select(file, modifiers: NSEvent.modifierFlags)
+                    })
                     .contextMenu {
-                        Button(file.isStaged ? "Unstage" : "Stage") { viewModel.toggleStage(file) }
+                        Button("\(file.isStaged ? "Unstage" : "Stage")\(countSuffix(actionFiles))") {
+                            viewModel.toggleStage(actionFiles)
+                        }
                         Divider()
-                        Button("Discard Changes…") { viewModel.requestDiscard(file) }
+                        Button("Discard Changes\(countSuffix(actionFiles))…") { viewModel.requestDiscard(actionFiles) }
                     }
                     .transition(.opacity.combined(with: .offset(y: 8)))
             }
         }
+    }
+
+    func countSuffix(_ files: [ChangedFile]) -> String {
+        files.count > 1 ? " \(files.count) Files" : ""
     }
 }
 

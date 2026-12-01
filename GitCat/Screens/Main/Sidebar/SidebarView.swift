@@ -67,6 +67,7 @@ private extension SidebarView {
         .padding(.horizontal, 6)
         .frame(height: 28)
         .padding(.top, 10)
+        .background(TitleBarDoubleClickArea())
     }
 
     var repository: some View {
