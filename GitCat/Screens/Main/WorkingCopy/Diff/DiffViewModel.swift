@@ -16,6 +16,7 @@ struct FileDiff: Identifiable {
         didSet { longestLineLength = lines.map(\.displayText.count).max() ?? 0 }
     }
     private(set) var longestLineLength = 0
+    var isBinary = false
     var isLoading = true
     var errorMessage: String?
 
@@ -34,16 +35,26 @@ struct FileDiff: Identifiable {
     }
 
     var emptyMessage: String {
+        if isBinary {
+            return "Binary file, there are no lines to show."
+        }
         if let originalPath = file.originalPath {
             return "\(file.status == .copied ? "Copied" : "Renamed") from \(originalPath), without changes to its contents."
         }
-        return "Binary file, there are no lines to show."
+        if file.status == .new || file.status == .untracked {
+            return "Empty file, there are no lines to show."
+        }
+        return "No changes to show."
+    }
+
+    var isUnexpectedlyEmpty: Bool {
+        isEmpty && !isBinary && file.originalPath == nil && file.status != .new && file.status != .untracked
     }
 }
 
 // MARK: - DiffViewModel -
 @MainActor
-final class DiffViewModel: ObservableObject {
+final class DiffViewModel: ObservableObject, Identifiable {
     // MARK: - Private properties -
 
     private let gitService: GitService
@@ -104,11 +115,17 @@ extension DiffViewModel {
         loadingTasks = files.map { file in
             Task { [weak self, gitService] in
                 do {
-                    let lines = try await gitService.diff(for: file)
+                    let diff = try await gitService.diff(for: file)
                     guard !Task.isCancelled else { return }
                     self?.update(file) {
-                        $0.lines = lines
+                        $0.lines = diff.lines
+                        $0.isBinary = diff.isBinary
                         $0.errorMessage = nil
+                    }
+                    // The file list is out of date, e.g. the file was staged outside the app. An unchanged list isn't
+                    // republished, so this can't loop.
+                    if self?.diffs.first(where: { $0.id == file.id })?.isUnexpectedlyEmpty == true {
+                        try? await gitService.refresh(.status)
                     }
                 } catch {
                     guard !Task.isCancelled else { return }

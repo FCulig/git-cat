@@ -111,8 +111,8 @@ extension GitService {
         publish(result)
     }
 
-    /// Changes of the file on its side of the index. Empty for binary files.
-    @MainActor func diff(for file: ChangedFile) async throws -> [DiffLine] {
+    /// Changes of the file on its side of the index.
+    @MainActor func diff(for file: ChangedFile) async throws -> Diff {
         let command = diffCommand(for: file)
         let isUntracked = file.status == .untracked
         return try await Task.detached(priority: .userInitiated) { [self] in
@@ -420,14 +420,19 @@ private extension GitService {
     // -    let status: String
     // +    let status: FileStatus
     //
-    // Everything before the first hunk is skipped. Binary files have no hunks at all.
-    func parseDiff(_ output: String) -> [DiffLine] {
+    // Everything before the first hunk is skipped. Binary files have no hunks, only a "Binary files … differ" line.
+    func parseDiff(_ output: String) -> Diff {
         var diffLines: [DiffLine] = []
         var oldNumber = 0
         var newNumber = 0
         var isInHunk = false
+        var isBinary = false
 
         for line in output.split(separator: "\n", omittingEmptySubsequences: false) {
+            if !isInHunk, line.hasPrefix("Binary files ") {
+                isBinary = true
+                continue
+            }
             if line.hasPrefix("@@") {
                 let ranges = line.split(separator: " ")
                 oldNumber = ranges.count > 1 ? startLine(of: ranges[1]) : 0
@@ -465,7 +470,7 @@ private extension GitService {
             }
         }
 
-        return diffLines
+        return Diff(lines: diffLines, isBinary: isBinary)
     }
 
     /// Start line of a "-14,9" or "+14" range.

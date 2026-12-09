@@ -108,7 +108,7 @@ private extension WorkingCopyView {
             DiffView(viewModel: diffViewModel,
                      onToggleStage: viewModel.toggleStageOfSelectedFiles,
                      onDiscard: viewModel.requestDiscardOfSelectedFiles)
-            .id(ObjectIdentifier(diffViewModel))
+            .id(diffViewModel.id)
             .transition(.opacity.combined(with: .offset(y: 6)))
         } else if viewModel.isClean {
             cleanWorkingTree

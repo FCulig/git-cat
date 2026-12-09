@@ -174,6 +174,24 @@ extension WorkingCopyViewModel {
         }
     }
 
+    func moveSelection(by offset: Int, extending: Bool = false) {
+        let allFiles = stagedFiles + unstagedFiles
+        guard let selectedFile else {
+            allFiles.first.map { select($0) }
+            return
+        }
+        let files = extending ? (selectedFile.isStaged ? stagedFiles : unstagedFiles) : allFiles
+        guard let index = files.firstIndex(where: { $0.id == selectedFile.id }),
+              files.indices.contains(index + offset) else { return }
+
+        let file = files[index + offset]
+        if extending {
+            extendSelection(to: file)
+        } else {
+            select(file)
+        }
+    }
+
     func actionFiles(for file: ChangedFile) -> [ChangedFile] {
         isSelected(file) ? selectedFiles : [file]
     }

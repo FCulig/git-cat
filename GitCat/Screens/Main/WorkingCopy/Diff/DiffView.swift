@@ -109,24 +109,26 @@ private extension DiffView {
     }
 
     var box: some View {
-        ZStack {
-            if let diff = viewModel.singleDiff, let errorMessage = diff.errorMessage {
-                message(errorMessage)
-            } else if let diff = viewModel.singleDiff, diff.isEmpty {
-                message(diff.emptyMessage)
-            } else {
-                lines
+        boxContent
+            .frame(maxWidth: .infinity)
+            // On top, so pinned file headers don't cover it.
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(AppColor.line, lineWidth: 1)
             }
+            .padding(.horizontal, 40)
+            .padding(.bottom, 40)
+            .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    @ViewBuilder var boxContent: some View {
+        if let diff = viewModel.singleDiff, let errorMessage = diff.errorMessage {
+            message(errorMessage)
+        } else if let diff = viewModel.singleDiff, diff.isEmpty {
+            message(diff.emptyMessage)
+        } else {
+            lines
         }
-        .frame(maxWidth: .infinity)
-        // On top, so pinned file headers don't cover it.
-        .overlay {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(AppColor.line, lineWidth: 1)
-        }
-        .padding(.horizontal, 40)
-        .padding(.bottom, 40)
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     var lines: some View {

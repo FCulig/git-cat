@@ -13,6 +13,7 @@ struct ChangesListView: View {
     static let width: CGFloat = 360
 
     @ObservedObject private var viewModel: WorkingCopyViewModel
+    @FocusState private var isFileListFocused: Bool
 
     // MARK: - Initializer -
 
@@ -68,6 +69,25 @@ private extension ChangesListView {
 
 private extension ChangesListView {
     var files: some View {
+        ScrollViewReader { proxy in
+            fileList
+                .onChange(of: viewModel.selectedFile?.id) { _, id in
+                    guard let id else { return }
+                    proxy.scrollTo(id)
+                }
+        }
+        .frame(maxHeight: .infinity)
+        .focusable()
+        .focusEffectDisabled()
+        .focused($isFileListFocused)
+        // Not onMoveCommand, which isn't sent while Shift is held.
+        .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+            viewModel.moveSelection(by: press.key == .upArrow ? -1 : 1, extending: press.modifiers.contains(.shift))
+            return .handled
+        }
+    }
+
+    var fileList: some View {
         ScrollView {
             VStack(spacing: 28) {
                 if !viewModel.stagedFiles.isEmpty {
@@ -94,7 +114,6 @@ private extension ChangesListView {
             .padding(.horizontal, 28)
             .padding(.bottom, 16)
         }
-        .frame(maxHeight: .infinity)
     }
 
     func section(title: String, actionTitle: String, action: @escaping () -> Void, files: [ChangedFile]) -> some View {
@@ -118,8 +137,10 @@ private extension ChangesListView {
                 ChangedFileRowView(file: file, isSelected: viewModel.isSelected(file))
                     // Selection reaches past the list's padding.
                     .padding(.horizontal, -10)
+                    .id(file.id)
                     .onTapGesture(count: 2) { viewModel.toggleStage(viewModel.actionFiles(for: file)) }
                     .simultaneousGesture(TapGesture().onEnded {
+                        isFileListFocused = true
                         viewModel.select(file, modifiers: NSEvent.modifierFlags)
                     })
                     .contextMenu {

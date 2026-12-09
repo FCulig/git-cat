@@ -7,6 +7,13 @@
 
 import Foundation
 
+// MARK: - Diff -
+
+struct Diff {
+    let lines: [DiffLine]
+    let isBinary: Bool
+}
+
 // MARK: - DiffLine -
 
 /// One line of a unified diff.
@@ -29,7 +36,7 @@ struct DiffLine: Identifiable, Equatable {
 }
 
 extension DiffLine {
-    /// Text renders tabs too wide.
+    /// Text puts tabs on its own stops, which don't line up with the monospaced columns the diff width is measured in.
     var displayText: String {
         text.replacingOccurrences(of: "\t", with: "    ")
     }
