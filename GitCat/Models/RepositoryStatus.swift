@@ -18,6 +18,10 @@ struct UpstreamStatus: Equatable {
     var remote: String {
         String(name.prefix(while: { $0 != "/" }))
     }
+
+    var branch: String {
+        String(name.dropFirst(remote.count + 1))
+    }
 }
 
 // MARK: - CommitSummary -

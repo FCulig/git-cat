@@ -17,8 +17,8 @@ final class MainViewModel: ObservableObject {
     
     // MARK: - Initializer -
     
-    init(gitService: GitService) {
-        sidebarViewModel = SidebarViewModel(gitService: gitService)
+    init(gitService: GitService, recentRepositoriesService: RecentRepositoriesService) {
+        sidebarViewModel = SidebarViewModel(gitService: gitService, recentRepositoriesService: recentRepositoriesService)
         workingCopyViewModel = WorkingCopyViewModel(gitService: gitService)
     }
 }

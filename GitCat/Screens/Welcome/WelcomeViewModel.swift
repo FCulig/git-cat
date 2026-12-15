@@ -71,23 +71,7 @@ final class WelcomeViewModel: ObservableObject {
 
 extension WelcomeViewModel {
     func chooseRepository() {
-        let openPanel = NSOpenPanel()
-        openPanel.message = "Choose a folder that contains a Git repository."
-        openPanel.prompt = "Open"
-        openPanel.allowsMultipleSelection = false
-        openPanel.canChooseDirectories = true
-        openPanel.canChooseFiles = false
-
-        let handleResult = { [weak self, openPanel] (response: NSApplication.ModalResponse) in
-            guard response == .OK, let url = openPanel.url else { return }
-            self?.addRepository(at: url)
-        }
-
-        if let window = NSApp.keyWindow {
-            openPanel.beginSheetModal(for: window, completionHandler: handleResult)
-        } else {
-            handleResult(openPanel.runModal())
-        }
+        RepositoryOpenPanel.present { [weak self] url in self?.addRepository(at: url) }
     }
 
     func handleDrop(of providers: [NSItemProvider]) -> Bool {

@@ -165,16 +165,17 @@ private extension ChangesListView {
 private extension ChangesListView {
     var commitMessage: some View {
         VStack(alignment: .leading, spacing: 6) {
-            TextField("Summary", text: $viewModel.summary)
-                .font(.system(size: 15, weight: .semibold))
-                .tracking(-0.15)
+            TextField("Summary (required)", text: $viewModel.summary)
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(AppColor.primaryText)
+                .commitFieldStyle()
 
-            TextField("Description", text: $viewModel.commitDescription, axis: .vertical)
+            TextField("Description (optional)", text: $viewModel.commitDescription, axis: .vertical)
                 .font(.system(size: 13))
                 .lineSpacing(3)
                 .foregroundStyle(AppColor.secondaryText)
                 .lineLimit(3, reservesSpace: true)
+                .commitFieldStyle()
 
             HStack {
                 Toggle(isOn: $viewModel.pushesAfterCommit) {
@@ -192,11 +193,20 @@ private extension ChangesListView {
                     .disabled(!viewModel.canCommit)
                     .keyboardShortcut(.return, modifiers: .command)
             }
-            .padding(.top, 10)
+            .padding(.top, 8)
         }
         .textFieldStyle(.plain)
         .padding(.top, 20)
         .padding(.horizontal, 28)
         .padding(.bottom, 24)
+    }
+}
+
+private extension View {
+    func commitFieldStyle() -> some View {
+        padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(AppColor.secondaryBackground, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(AppColor.line))
     }
 }

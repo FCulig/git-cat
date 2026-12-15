@@ -20,6 +20,8 @@ final class SidebarViewModel: ObservableObject {
 
     @Published private(set) var repositoryName = ""
     @Published private(set) var repositoryPath = ""
+    /// Recent repositories other than the open one.
+    @Published private(set) var otherRepositories: [RecentRepository] = []
     @Published private(set) var selectedItem: SidebarItem = .changes
     @Published private(set) var changedFileCount = 0
     @Published private(set) var commitCount = 0
@@ -27,9 +29,19 @@ final class SidebarViewModel: ObservableObject {
     @Published private(set) var branches: [String] = []
     @Published private(set) var remotes: [String] = []
 
+    var onOpenRepository: ((String) -> Void)?
+    var onChooseRepository: (() -> Void)?
+
     // MARK: - Initializer -
 
-    init(gitService: GitService) {
+    init(gitService: GitService, recentRepositoriesService: RecentRepositoriesService) {
+        recentRepositoriesService.recents
+            .sink { [weak self] recents in
+                let path = UserDefaults.standard.string(forKey: Self.workspacePathUserDefaultsKey)
+                self?.otherRepositories = recents.filter { $0.path != path }
+            }
+            .store(in: &cancellables)
+
         gitService.changedFiles
             .sink { [weak self] files in
                 self?.changedFileCount = Set(files.map(\.path)).count
@@ -63,6 +75,14 @@ extension SidebarViewModel {
     func select(_ item: SidebarItem) {
         guard item.isAvailable else { return }
         selectedItem = item
+    }
+
+    func open(_ repository: RecentRepository) {
+        onOpenRepository?(repository.path)
+    }
+
+    func chooseRepository() {
+        onChooseRepository?()
     }
 
     func count(for item: SidebarItem) -> Int? {

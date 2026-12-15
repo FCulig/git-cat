@@ -65,12 +65,17 @@ extension WorkingCopyViewModel {
         branchName ?? "Detached HEAD"
     }
 
+    /// A branch created from another, e.g. `origin/main`, tracks that one until it's published under its own name.
+    private var publishedUpstream: UpstreamStatus? {
+        upstream.flatMap { $0.branch == branchName ? $0 : nil }
+    }
+
     var remoteName: String {
         upstream?.remote ?? (remotes.contains("origin") ? "origin" : remotes.first ?? "origin")
     }
 
     var syncTitle: String {
-        guard let upstream else {
+        guard let upstream = publishedUpstream else {
             return remotes.isEmpty ? "No remote" : "Not published to \(remoteName)"
         }
         switch (upstream.ahead, upstream.behind) {
@@ -82,7 +87,7 @@ extension WorkingCopyViewModel {
     }
 
     var commitsToPush: Int {
-        upstream?.ahead ?? 0
+        publishedUpstream?.ahead ?? 0
     }
 
     var pushTitle: String {
@@ -98,7 +103,7 @@ extension WorkingCopyViewModel {
     }
 
     var pushDestination: String {
-        upstream?.name ?? "\(remoteName)/\(branchTitle)"
+        publishedUpstream?.name ?? "\(remoteName)/\(branchTitle)"
     }
 
     var changedFileCount: Int {
@@ -190,6 +195,15 @@ extension WorkingCopyViewModel {
         } else {
             select(file)
         }
+    }
+
+    func refresh() async {
+        let files = stagedFiles + unstagedFiles
+        await gitService.refresh()
+        // A changed list reloads the diffs by itself. An unchanged one isn't republished, but the contents of the
+        // selected files may still have changed.
+        guard stagedFiles + unstagedFiles == files, let diffViewModel else { return }
+        diffViewModel.reload(files: selectedFiles)
     }
 
     func actionFiles(for file: ChangedFile) -> [ChangedFile] {

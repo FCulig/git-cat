@@ -34,15 +34,18 @@ struct RecentRepositoryRowView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(secondaryColor)
                     .lineLimit(1)
+                    .truncationMode(.middle)
 
                 Spacer(minLength: 0)
 
                 Text(repository.branch)
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(secondaryColor)
-                    .fixedSize()
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 10)
         .padding(.horizontal, 12)
         .background(

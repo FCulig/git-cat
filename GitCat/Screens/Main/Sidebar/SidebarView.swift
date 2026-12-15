@@ -13,6 +13,8 @@ struct SidebarView: View {
     static let width: CGFloat = 232
 
     @ObservedObject private var viewModel: SidebarViewModel
+    @State private var isShowingRepositorySwitcher = false
+    @State private var isEditButtonHovered = false
 
     // MARK: - Initializer -
 
@@ -72,9 +74,13 @@ private extension SidebarView {
 
     var repository: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(viewModel.repositoryName)
-                .font(.system(size: 15, weight: .semibold))
-                .tracking(-0.15)
+            HStack(spacing: 6) {
+                Text(viewModel.repositoryName)
+                    .font(.system(size: 15, weight: .semibold))
+                    .tracking(-0.15)
+
+                editRepositoryButton
+            }
 
             Text(viewModel.repositoryPath)
                 .font(.system(size: 11))
@@ -83,6 +89,38 @@ private extension SidebarView {
         }
         .lineLimit(1)
         .padding(.horizontal, 8)
+    }
+
+    var editRepositoryButton: some View {
+        Button {
+            isShowingRepositorySwitcher.toggle()
+        } label: {
+            Image(.pencil)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 12)
+                .frame(width: 22, height: 22)
+                .foregroundStyle(isEditButtonHovered || isShowingRepositorySwitcher
+                                 ? AppColor.primaryText
+                                 : AppColor.tertiaryText)
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(isEditButtonHovered || isShowingRepositorySwitcher ? AppColor.line : .clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isEditButtonHovered = $0 }
+        .help("Switch Repository")
+        .popover(isPresented: $isShowingRepositorySwitcher, arrowEdge: .bottom) {
+            RepositorySwitcherView(repositories: viewModel.otherRepositories) { repository in
+                isShowingRepositorySwitcher = false
+                viewModel.open(repository)
+            } onChooseRepository: {
+                isShowingRepositorySwitcher = false
+                viewModel.chooseRepository()
+            }
+        }
     }
 }
 

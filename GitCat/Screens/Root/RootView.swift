@@ -27,9 +27,12 @@ struct RootView: View {
                             isActive: viewModel.opening == nil)
                 .transition(.opacity)
             case .main:
-                MainView(viewModel: viewModel.mainViewModel)
-                    .frame(minWidth: MainView.minimumSize.width, minHeight: MainView.minimumSize.height)
-                    .transition(.opacity)
+                if let mainViewModel = viewModel.mainViewModel {
+                    MainView(viewModel: mainViewModel)
+                        .id(ObjectIdentifier(mainViewModel))
+                        .frame(minWidth: MainView.minimumSize.width, minHeight: MainView.minimumSize.height)
+                        .transition(.opacity)
+                }
             }
 
             if let opening = viewModel.opening {

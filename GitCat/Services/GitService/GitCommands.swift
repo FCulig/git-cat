@@ -44,5 +44,7 @@ enum GitCommands: String {
     case upstreamName = "git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}'"
     case unstage = "git restore --staged --"
     /// NUL separated, so paths are never quoted. Lists files in untracked folders one by one.
-    case status = "git status --porcelain=v1 -z --untracked-files=all"
+    /// Status refreshes the index when it can, which takes `index.lock` and can make the user's own git commands fail
+    /// while the app refreshes in the background.
+    case status = "GIT_OPTIONAL_LOCKS=0 git status --porcelain=v1 -z --untracked-files=all"
 }

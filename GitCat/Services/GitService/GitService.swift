@@ -75,6 +75,9 @@ class GitService {
     /// Untracked files above this count are listed without line counts, since each one needs its own git call.
     private static let maximumCountedUntrackedFiles = 200
     private let shellService: ShellService
+    /// Refreshes overlap, e.g. one after activating the app and one after staging. Loading and publishing one at a
+    /// time keeps an older state from being published over a newer one.
+    private let refreshLock = NSLock()
     private let currentBranchSubject: CurrentValueSubject<String?, Never> = .init(nil)
     private let branchesSubject: CurrentValueSubject<[String], Never> = .init([])
     private let remotesSubject: CurrentValueSubject<[String], Never> = .init([])
@@ -95,20 +98,28 @@ extension GitService {
     /// Refreshes everything on the calling thread, so callers on the main thread should move it off it.
     /// Steps that fail keep their previously published values.
     func refreshChangedFiles() {
-        GitRefreshStep.allCases.forEach { step in
-            do {
-                publish(try load(step))
-            } catch {
-                Logger.git.error("\(step.title, privacy: .public) failed: \(error.localizedDescription)")
+        refreshLock.withLock {
+            GitRefreshStep.allCases.forEach { step in
+                do {
+                    publish(try load(step))
+                } catch {
+                    Logger.git.error("\(step.title, privacy: .public) failed: \(error.localizedDescription)")
+                }
             }
         }
     }
 
-    /// Runs the step's git commands on a background thread, then publishes the result on the main thread.
+    /// Refreshes everything on a background thread.
+    @MainActor func refresh() async {
+        await Task.detached(priority: .userInitiated) { [self] in refreshChangedFiles() }.value
+    }
+
+    /// Runs the step's git commands on a background thread.
     /// Throws `GitError` when git fails, e.g. because the directory is no longer a repository.
     @MainActor func refresh(_ step: GitRefreshStep) async throws {
-        let result = try await Task.detached(priority: .userInitiated) { [self] in try load(step) }.value
-        publish(result)
+        try await Task.detached(priority: .userInitiated) { [self] in
+            try refreshLock.withLock { publish(try load(step)) }
+        }.value
     }
 
     /// Changes of the file on its side of the index.
@@ -158,13 +169,16 @@ extension GitService {
 
     /// Pushes to the upstream. A branch without one gets published to `origin`, or the only remote there is.
     @MainActor func push() async throws {
-        if upstreamSubject.value != nil {
+        let upstream = upstreamSubject.value
+        if let upstream, upstream.branch == currentBranchSubject.value {
             try await performAndRefresh([GitCommands.push.rawValue])
             return
         }
 
+        // A branch created from e.g. `origin/main` tracks it, and a plain push refuses to push to a branch of another
+        // name. Such a branch gets published under its own name instead.
         let remotes = remotesSubject.value
-        guard let remote = remotes.contains("origin") ? "origin" : remotes.first else {
+        guard let remote = upstream?.remote ?? (remotes.contains("origin") ? "origin" : remotes.first) else {
             throw GitError(message: "This repository has no remote to push to.")
         }
         try await performAndRefresh(["\(GitCommands.push.rawValue) -u \(remote.shellQuoted) HEAD"])
