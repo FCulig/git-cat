@@ -21,6 +21,14 @@ struct ShellResult {
 class ShellService {
     // TODO: Make global file for these user defaults keys
     private static let workspacePathUserDefaultsKey = "WorkspacePath"
+    // Apps opened from Finder get a minimal PATH without e.g. Homebrew, so git hooks fail on tools like git-lfs that
+    // work in the terminal.
+    private static let environment: [String: String] = {
+        var environment = ProcessInfo.processInfo.environment
+        let fallback = [environment["PATH"], "/opt/homebrew/bin", "/usr/local/bin"].compactMap { $0 }.joined(separator: ":")
+        environment["PATH"] = loginShellPath() ?? fallback
+        return environment
+    }()
 }
 
 // MARK: - Public methods -
@@ -48,6 +56,7 @@ extension ShellService {
         task.standardInput = nil
         task.arguments = ["-c", command]
         task.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        task.environment = Self.environment
         task.currentDirectoryURL = URL(fileURLWithPath: workingDirectory)
 
         do {
@@ -75,6 +84,44 @@ extension ShellService {
         // Callers decide whether a non-zero exit is an error, e.g. comparing with a missing upstream is expected to fail.
         Logger.shell.debug("\(command) in \(workingDirectory) exited with \(result.exitCode)")
         return result
+    }
+}
+
+// MARK: - Private methods -
+
+private extension ShellService {
+    /// The PATH the user's terminal has. Interactive, because some put it together in `.zshrc` rather than `.zprofile`.
+    static func loginShellPath() -> String? {
+        let marker = "__GITCAT_PATH__"
+        let task = Process()
+        let outputPipe = Pipe()
+        task.executableURL = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh")
+        // Markers separate the PATH from whatever the shell's startup files print.
+        task.arguments = ["-i", "-l", "-c", "printf '\(marker)%s\(marker)' \"$PATH\""]
+        task.standardInput = FileHandle.nullDevice
+        task.standardOutput = outputPipe
+        task.standardError = FileHandle.nullDevice
+
+        do {
+            try task.run()
+        } catch {
+            Logger.shell.error("Couldn't launch the login shell: \(error.localizedDescription)")
+            return nil
+        }
+
+        // A startup file that waits for something would otherwise block every git command.
+        let timeout = DispatchWorkItem { task.terminate() }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 5, execute: timeout)
+        let output = String(decoding: outputPipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        task.waitUntilExit()
+        timeout.cancel()
+
+        let parts = output.components(separatedBy: marker)
+        guard parts.count >= 3, !parts[1].isEmpty else {
+            Logger.shell.error("Couldn't read PATH from the login shell")
+            return nil
+        }
+        return parts[1]
     }
 }
 
