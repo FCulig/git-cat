@@ -66,6 +66,13 @@
 		D4F6081A3C5E7F9B1D3F5274 /* cat-glyph-dark.json in Resources */ = {isa = PBXBuildFile; fileRef = C3E5F7092B4D6F8A0C2E4163 /* cat-glyph-dark.json */; };
 		E3A4B5C6D7E8F9001B2C3D4E /* SidebarSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2A3B4C5D6E7F8091A2B3C4D /* SidebarSection.swift */; };
 		E5A6B7C8D9E0F1021D2E3F40 /* SidebarRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A5B6C7D8E9F0011C2D3E4F /* SidebarRow.swift */; };
+		AD223888529039E15475129E /* RepositorySetupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06FD4322980BFA7B72E33F14 /* RepositorySetupService.swift */; };
+		43865C80DAF9ADDD03E83593 /* RepositorySetupServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 295A474A903C267C5B0F9FA4 /* RepositorySetupServiceTests.swift */; };
+		A50601F028D8CF62D73ACF92 /* RepositorySetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAC8495631453071FF6C7895 /* RepositorySetupView.swift */; };
+		2B0C17F492CA78B2044C4DAE /* RepositorySetupViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575D9DECFF63D91923D25160 /* RepositorySetupViewModel.swift */; };
+		7A10C4E2B95D4F0E8C31A602 /* AddRemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A10C4E2B95D4F0E8C31A601 /* AddRemoteView.swift */; };
+		7A10C4E2B95D4F0E8C31A604 /* AddRemoteViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A10C4E2B95D4F0E8C31A603 /* AddRemoteViewModel.swift */; };
+		7A10C4E2B95D4F0E8C31A606 /* AddRemoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A10C4E2B95D4F0E8C31A605 /* AddRemoteTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -154,6 +161,13 @@
 		C3E5F7092B4D6F8A0C2E4163 /* cat-glyph-dark.json */ = {isa = PBXFileReference; includeInIndex = 1; path = "cat-glyph-dark.json"; sourceTree = "<group>"; };
 		E2A3B4C5D6E7F8091A2B3C4D /* SidebarSection.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SidebarSection.swift; sourceTree = "<group>"; };
 		E4A5B6C7D8E9F0011C2D3E4F /* SidebarRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SidebarRow.swift; sourceTree = "<group>"; };
+		06FD4322980BFA7B72E33F14 /* RepositorySetupService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RepositorySetupService.swift; sourceTree = "<group>"; };
+		295A474A903C267C5B0F9FA4 /* RepositorySetupServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RepositorySetupServiceTests.swift; sourceTree = "<group>"; };
+		AAC8495631453071FF6C7895 /* RepositorySetupView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RepositorySetupView.swift; sourceTree = "<group>"; };
+		575D9DECFF63D91923D25160 /* RepositorySetupViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RepositorySetupViewModel.swift; sourceTree = "<group>"; };
+		7A10C4E2B95D4F0E8C31A601 /* AddRemoteView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddRemoteView.swift; sourceTree = "<group>"; };
+		7A10C4E2B95D4F0E8C31A603 /* AddRemoteViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddRemoteViewModel.swift; sourceTree = "<group>"; };
+		7A10C4E2B95D4F0E8C31A605 /* AddRemoteTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddRemoteTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -331,6 +345,7 @@
 				D01888152AC459AA00CB874D /* MainView.swift */,
 				D018881D2AC45C1600CB874D /* MainViewModel.swift */,
 				E954A0C9E4537925BF6ECBC8 /* Sidebar */,
+				7A10C4E2B95D4F0E8C31A607 /* AddRemote */,
 				C6125902F2CA13FCFE265F53 /* WorkingCopy */,
 			);
 			path = Main;
@@ -342,6 +357,7 @@
 				D01888132AC4593800CB874D /* Main */,
 				9D4663D6F70D2F072EC2DADF /* Welcome */,
 				EA988C43682ECB610E4E02B7 /* Root */,
+				89874D46212531AC6E9F8BE2 /* RepositorySetup */,
 			);
 			path = Screens;
 			sourceTree = "<group>";
@@ -354,6 +370,7 @@
 				D02109E22AC76B9200A64C4F /* ShellService.swift */,
 				D0AA00022EB0000000C0FFEE /* Logger+GitCat.swift */,
 				F5C4DE5D3CF1D5B052A7CE9C /* RecentRepositoriesService.swift */,
+				06FD4322980BFA7B72E33F14 /* RepositorySetupService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -408,6 +425,8 @@
 			isa = PBXGroup;
 			children = (
 				D01F56212AC455B800AF4342 /* GitCatTests.swift */,
+				7A10C4E2B95D4F0E8C31A605 /* AddRemoteTests.swift */,
+				295A474A903C267C5B0F9FA4 /* RepositorySetupServiceTests.swift */,
 			);
 			path = GitCatTests;
 			sourceTree = "<group>";
@@ -509,6 +528,24 @@
 			);
 			name = Sidebar;
 			path = Sidebar;
+			sourceTree = "<group>";
+		};
+		89874D46212531AC6E9F8BE2 /* RepositorySetup */ = {
+			isa = PBXGroup;
+			children = (
+				AAC8495631453071FF6C7895 /* RepositorySetupView.swift */,
+				575D9DECFF63D91923D25160 /* RepositorySetupViewModel.swift */,
+			);
+			path = RepositorySetup;
+			sourceTree = "<group>";
+		};
+		7A10C4E2B95D4F0E8C31A607 /* AddRemote */ = {
+			isa = PBXGroup;
+			children = (
+				7A10C4E2B95D4F0E8C31A601 /* AddRemoteView.swift */,
+				7A10C4E2B95D4F0E8C31A603 /* AddRemoteViewModel.swift */,
+			);
+			path = AddRemote;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -769,6 +806,11 @@
 				FAAE5BE3607AA8A4C7D9FE3D /* ChangedFileRowView.swift in Sources */,
 				5A264C3F48F27220D6FAF32E /* DiffView.swift in Sources */,
 				F346B2FEB0D952DB3A053379 /* DiffViewModel.swift in Sources */,
+				2B0C17F492CA78B2044C4DAE /* RepositorySetupViewModel.swift in Sources */,
+				A50601F028D8CF62D73ACF92 /* RepositorySetupView.swift in Sources */,
+				7A10C4E2B95D4F0E8C31A602 /* AddRemoteView.swift in Sources */,
+				7A10C4E2B95D4F0E8C31A604 /* AddRemoteViewModel.swift in Sources */,
+				AD223888529039E15475129E /* RepositorySetupService.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -777,6 +819,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				D01F56222AC455B800AF4342 /* GitCatTests.swift in Sources */,
+				7A10C4E2B95D4F0E8C31A606 /* AddRemoteTests.swift in Sources */,
+				43865C80DAF9ADDD03E83593 /* RepositorySetupServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -999,7 +1043,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = T7H3GU2L95;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.filip.culig.GitCatTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1019,7 +1063,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = T7H3GU2L95;
 				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.5;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.filip.culig.GitCatTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";

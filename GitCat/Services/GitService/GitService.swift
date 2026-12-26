@@ -155,6 +155,10 @@ extension GitService {
         try await performAndRefresh(["\(GitCommands.commit.rawValue) -m \(message.shellQuoted)"])
     }
 
+    @MainActor func addRemote(name: String, url: String) async throws {
+        try await performAndRefresh(["\(GitCommands.addRemote.rawValue) \(name.shellQuoted) \(url.shellQuoted)"])
+    }
+
     @MainActor func fetch() async throws {
         try await performAndRefresh([GitCommands.fetch.rawValue])
     }

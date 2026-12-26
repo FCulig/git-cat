@@ -48,6 +48,8 @@ final class WorkingCopyViewModel: ObservableObject {
     @Published var pushesAfterCommit = false
     @Published var filesToDiscard: [ChangedFile] = []
 
+    var onAddRemote: (() -> Void)?
+
     // MARK: - Initializer -
 
     init(gitService: GitService) {
@@ -71,6 +73,10 @@ extension WorkingCopyViewModel {
 
     var remoteName: String {
         upstream?.remote ?? (remotes.contains("origin") ? "origin" : remotes.first ?? "origin")
+    }
+
+    var hasRemote: Bool {
+        !remotes.isEmpty
     }
 
     var syncTitle: String {
@@ -278,6 +284,10 @@ extension WorkingCopyViewModel {
         }) { [gitService] in
             try await gitService.commit(message: summary)
         }
+    }
+
+    func addRemote() {
+        onAddRemote?()
     }
 
     func fetch() {

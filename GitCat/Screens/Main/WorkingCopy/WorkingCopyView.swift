@@ -68,18 +68,23 @@ private extension WorkingCopyView {
 
             Spacer()
 
-            Button(action: viewModel.fetch) {
-                busyLabel(viewModel.fetchTitle, isBusy: viewModel.operation == .fetch)
-            }
-            .buttonStyle(HeaderTextButtonStyle())
+            if viewModel.hasRemote {
+                Button(action: viewModel.fetch) {
+                    busyLabel(viewModel.fetchTitle, isBusy: viewModel.operation == .fetch)
+                }
+                .buttonStyle(HeaderTextButtonStyle())
 
-            Button(action: viewModel.pull) {
-                busyLabel(viewModel.pullTitle, isBusy: viewModel.operation == .pull)
-            }
-            .buttonStyle(HeaderTextButtonStyle())
+                Button(action: viewModel.pull) {
+                    busyLabel(viewModel.pullTitle, isBusy: viewModel.operation == .pull)
+                }
+                .buttonStyle(HeaderTextButtonStyle())
 
-            Button(viewModel.pushTitle, action: viewModel.push)
-                .buttonStyle(PlainPillButtonStyle(size: .small))
+                Button(viewModel.pushTitle, action: viewModel.push)
+                    .buttonStyle(PlainPillButtonStyle(size: .small))
+            } else {
+                Button("Add Remote…", action: viewModel.addRemote)
+                    .buttonStyle(PlainPillButtonStyle(size: .small))
+            }
         }
         .disabled(viewModel.operation != nil)
         .padding(.horizontal, 24)

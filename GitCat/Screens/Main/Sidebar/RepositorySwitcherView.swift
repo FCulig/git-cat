@@ -12,6 +12,7 @@ struct RepositorySwitcherView: View {
     let repositories: [RecentRepository]
     let onOpen: (RecentRepository) -> Void
     let onChooseRepository: () -> Void
+    let onSetUpRepository: (RepositorySetupMode) -> Void
 
     @State private var hoveredPath: String?
 
@@ -43,9 +44,18 @@ struct RepositorySwitcherView: View {
                 .frame(height: 1)
                 .padding(.top, 8)
 
-            Button("Choose Repository…", action: onChooseRepository)
-                .buttonStyle(SecondaryPillButtonStyle())
-                .padding(16)
+            VStack(spacing: 8) {
+                Button("Choose Repository…", action: onChooseRepository)
+
+                HStack(spacing: 8) {
+                    Button("New…") { onSetUpRepository(.create) }
+                        .help("Create a new repository")
+                    Button("Clone…") { onSetUpRepository(.clone) }
+                        .help("Clone a repository from a URL")
+                }
+            }
+            .buttonStyle(SecondaryPillButtonStyle())
+            .padding(16)
         }
         .frame(width: Self.width)
     }

@@ -107,7 +107,9 @@ private extension RecentRepositoriesService {
     }
 
     func currentBranch(at path: String) -> String {
-        shellService.execute(GitCommands.currentBranch.rawValue, in: path)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        // Only the first command knows the branch before the first commit, only the second one handles a detached HEAD.
+        [GitCommands.branchName, .currentBranch].lazy
+            .map { self.shellService.execute($0.rawValue, in: path).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .first { !$0.isEmpty } ?? ""
     }
 }

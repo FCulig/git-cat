@@ -46,6 +46,10 @@ struct RootView: View {
         .ignoresSafeArea(edges: viewModel.screen == .welcome ? .all : [])
         .background(WindowConfigurator(fixedSize: viewModel.screen == .welcome ? WelcomeView.size : nil,
                                        resizableSize: MainView.defaultSize))
+        .sheet(item: Binding(get: { viewModel.repositorySetup },
+                             set: { if $0 == nil { viewModel.dismissRepositorySetup() } })) {
+            RepositorySetupView(viewModel: $0)
+        }
         .alert("Couldn't open \(viewModel.openingError?.repositoryName ?? "repository")",
                isPresented: Binding(get: { viewModel.openingError != nil },
                                     set: { if !$0 { viewModel.dismissOpeningError() } }),

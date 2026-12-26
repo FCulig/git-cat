@@ -26,6 +26,7 @@ final class WelcomeViewModel: ObservableObject {
 
     /// Called when the user asks to open a repository.
     var onOpen: ((RecentRepository) -> Void)?
+    var onSetUpRepository: ((RepositorySetupMode) -> Void)?
 
     var selectedRepository: RecentRepository? {
         recents.first { $0.path == selectedPath } ?? recents.first
@@ -42,8 +43,8 @@ final class WelcomeViewModel: ObservableObject {
 
     var subheading: String {
         recents.isEmpty
-            ? "Choose a Git repository on your Mac to get started."
-            : "Pick a recent repository or choose another one on your Mac."
+            ? "Choose, create or clone a Git repository to get started."
+            : "Pick a recent repository, or choose, create or clone another one."
     }
 
     var version: String {
@@ -72,6 +73,10 @@ final class WelcomeViewModel: ObservableObject {
 extension WelcomeViewModel {
     func chooseRepository() {
         RepositoryOpenPanel.present { [weak self] url in self?.addRepository(at: url) }
+    }
+
+    func setUpRepository(_ mode: RepositorySetupMode) {
+        onSetUpRepository?(mode)
     }
 
     func handleDrop(of providers: [NSItemProvider]) -> Bool {

@@ -85,6 +85,14 @@ private extension WelcomeView {
                 Button("Choose Repository…", action: viewModel.chooseRepository)
                     .buttonStyle(PrimaryPillButtonStyle())
 
+                HStack(spacing: 10) {
+                    Button("New…") { viewModel.setUpRepository(.create) }
+                        .help("Create a new repository")
+                    Button("Clone…") { viewModel.setUpRepository(.clone) }
+                        .help("Clone a repository from a URL")
+                }
+                .buttonStyle(PlainPillButtonStyle())
+
                 Text("or drop a folder onto this window")
                     .font(.system(size: 12))
                     .foregroundStyle(AppColor.tertiaryText)

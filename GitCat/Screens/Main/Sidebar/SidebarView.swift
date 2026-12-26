@@ -119,6 +119,9 @@ private extension SidebarView {
             } onChooseRepository: {
                 isShowingRepositorySwitcher = false
                 viewModel.chooseRepository()
+            } onSetUpRepository: { mode in
+                isShowingRepositorySwitcher = false
+                viewModel.setUpRepository(mode)
             }
         }
     }
@@ -177,15 +180,25 @@ private extension SidebarView {
         }
     }
 
-    @ViewBuilder var remotes: some View {
-        if !viewModel.remotes.isEmpty {
-            SidebarSection("Remotes") {
-                ForEach(viewModel.remotes, id: \.self) { remote in
+    var remotes: some View {
+        SidebarSection("Remotes") {
+            ForEach(viewModel.remotes, id: \.self) { remote in
+                SidebarRow {
+                    Text(remote)
+                        .foregroundStyle(AppColor.secondaryText)
+                }
+            }
+
+            if viewModel.remotes.isEmpty {
+                Button(action: viewModel.addRemote) {
                     SidebarRow {
-                        Text(remote)
-                            .foregroundStyle(AppColor.secondaryText)
+                        Text("Add Remote…")
+                            .foregroundStyle(AppColor.accent)
                     }
                 }
+                .buttonStyle(.plain)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
         }
     }

@@ -10,9 +10,11 @@
 /// Commands that take paths end with `--`, so the quoted paths can be appended directly.
 enum GitCommands: String {
     case add = "git add --"
+    case addRemote = "git remote add --"
     /// Name of the current branch, also before the first commit. Prints nothing on a detached HEAD.
     case branchName = "git symbolic-ref --short -q HEAD"
     case cleanUntracked = "git clean -f --"
+    case clone = "GIT_TERMINAL_PROMPT=0 git clone --progress --"
     case commit = "git commit"
     case commitCount = "git rev-list --count HEAD"
     case currentBranch = "git rev-parse --abbrev-ref HEAD"
@@ -26,6 +28,7 @@ enum GitCommands: String {
     case discardUnstaged = "git restore --"
     // Credentials can't be typed in anywhere, so git fails instead of waiting for them forever.
     case fetch = "GIT_TERMINAL_PROMPT=0 git fetch --prune"
+    case initialize = "git init --"
     /// "<hash>\t<subject>" of the last commit.
     case lastCommit = "git log -1 --format=%h%x09%s"
     case localBranches = "git for-each-ref --format='%(refname:short)' refs/heads"

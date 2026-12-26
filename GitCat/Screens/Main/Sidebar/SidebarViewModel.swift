@@ -31,6 +31,8 @@ final class SidebarViewModel: ObservableObject {
 
     var onOpenRepository: ((String) -> Void)?
     var onChooseRepository: (() -> Void)?
+    var onSetUpRepository: ((RepositorySetupMode) -> Void)?
+    var onAddRemote: (() -> Void)?
 
     // MARK: - Initializer -
 
@@ -83,6 +85,14 @@ extension SidebarViewModel {
 
     func chooseRepository() {
         onChooseRepository?()
+    }
+
+    func setUpRepository(_ mode: RepositorySetupMode) {
+        onSetUpRepository?(mode)
+    }
+
+    func addRemote() {
+        onAddRemote?()
     }
 
     func count(for item: SidebarItem) -> Int? {

@@ -17,6 +17,30 @@ struct ShellResult {
     var succeeded: Bool { exitCode == 0 }
 }
 
+// MARK: - ShellCancellation -
+final class ShellCancellation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var process: Process?
+    private var cancelled = false
+
+    var isCancelled: Bool { lock.withLock { cancelled } }
+
+    func cancel() {
+        lock.withLock {
+            cancelled = true
+            process?.terminate()
+        }
+    }
+
+    /// The process must be running, since terminating one that wasn't launched raises an exception.
+    fileprivate func attach(_ process: Process) {
+        lock.withLock {
+            self.process = process
+            if cancelled { process.terminate() }
+        }
+    }
+}
+
 // MARK: - ShellService -
 class ShellService {
     // TODO: Make global file for these user defaults keys
@@ -41,7 +65,11 @@ extension ShellService {
     }
 
     /// Executes the command in `directory`, or in the selected workspace when no directory is given.
-    func run(_ command: String, in directory: String? = nil) -> ShellResult {
+    /// `onErrorOutput` gets standard error as it arrives, on a background thread.
+    func run(_ command: String,
+             in directory: String? = nil,
+             cancellation: ShellCancellation? = nil,
+             onErrorOutput: ((String) -> Void)? = nil) -> ShellResult {
         guard let workingDirectory = directory ?? UserDefaults.standard.string(forKey: Self.workspacePathUserDefaultsKey) else {
             Logger.shell.error("Can't run \(command): no workspace selected")
             return ShellResult(output: "", errorOutput: "No workspace selected", exitCode: -1)
@@ -65,6 +93,7 @@ extension ShellService {
             Logger.shell.error("Couldn't launch \(command) in \(workingDirectory): \(error.localizedDescription)")
             return ShellResult(output: "", errorOutput: error.localizedDescription, exitCode: -1)
         }
+        cancellation?.attach(task)
 
         // Both pipes are drained at the same time, otherwise a command that fills one of them blocks forever. Stderr is
         // read on a thread of its own: callers block Swift concurrency threads while they wait here, and once those
@@ -72,7 +101,10 @@ extension ShellService {
         nonisolated(unsafe) var errorData = Data()
         let errorRead = DispatchSemaphore(value: 0)
         let errorReader = Thread {
-            errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
+            while case let data = errorPipe.fileHandleForReading.availableData, !data.isEmpty {
+                errorData.append(data)
+                onErrorOutput?(String(decoding: data, as: UTF8.self))
+            }
             errorRead.signal()
         }
         errorReader.qualityOfService = .userInitiated

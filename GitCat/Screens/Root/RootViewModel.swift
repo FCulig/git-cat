@@ -35,6 +35,7 @@ final class RootViewModel: ObservableObject {
     private let gitService: GitService
     private let fileService: FileService
     private let recentRepositoriesService: RecentRepositoriesService
+    private let repositorySetupService: RepositorySetupService
     private let directorySelectionViewModel: DirectorySelectionViewModel
     private var activationRefreshTask: Task<Void, Never>?
 
@@ -44,6 +45,7 @@ final class RootViewModel: ObservableObject {
     /// Set while a repository is being opened.
     @Published private(set) var opening: OpeningProgress?
     @Published private(set) var openingError: OpeningError?
+    @Published private(set) var repositorySetup: RepositorySetupViewModel?
     /// Made anew for every opened repository, so nothing carries over from the previous one.
     @Published private(set) var mainViewModel: MainViewModel?
 
@@ -62,6 +64,7 @@ final class RootViewModel: ObservableObject {
         self.gitService = gitService
         self.fileService = fileService
         self.recentRepositoriesService = recentRepositoriesService
+        self.repositorySetupService = RepositorySetupService(shellService: shellService, fileService: fileService)
         self.directorySelectionViewModel = directorySelectionViewModel
 
         // Workspace selected before recents existed becomes the first recent repository.
@@ -74,6 +77,7 @@ final class RootViewModel: ObservableObject {
         recentRepositoriesService.refresh()
         welcomeViewModel = WelcomeViewModel(recentRepositoriesService: recentRepositoriesService, fileService: fileService)
         welcomeViewModel.onOpen = { [weak self] in self?.open(path: $0.path) }
+        welcomeViewModel.onSetUpRepository = { [weak self] in self?.setUpRepository($0) }
 
         // Skip the welcome screen when the user asked to always open a repository at launch.
         if let autoOpenPath = recentRepositoriesService.autoOpenPath,
@@ -118,6 +122,26 @@ extension RootViewModel {
             await workingCopyViewModel.refresh()
             self?.activationRefreshTask = nil
         }
+    }
+
+    func setUpRepository(_ mode: RepositorySetupMode) {
+        guard opening == nil, repositorySetup == nil else { return }
+
+        // New repositories usually go next to the others.
+        let location = recentRepositoriesService.currentRecents.first
+            .map { URL(fileURLWithPath: $0.path).deletingLastPathComponent() }
+            ?? FileManager.default.homeDirectoryForCurrentUser
+        let setup = RepositorySetupViewModel(mode: mode, location: location, service: repositorySetupService)
+        setup.onFinish = { [weak self] url in
+            self?.dismissRepositorySetup()
+            self?.open(path: url.path)
+        }
+        setup.onClose = { [weak self] in self?.dismissRepositorySetup() }
+        repositorySetup = setup
+    }
+
+    func dismissRepositorySetup() {
+        repositorySetup = nil
     }
 
     func dismissOpeningError() {
@@ -170,6 +194,7 @@ private extension RootViewModel {
         let mainViewModel = MainViewModel(gitService: gitService, recentRepositoriesService: recentRepositoriesService)
         mainViewModel.sidebarViewModel.onOpenRepository = { [weak self] in self?.open(path: $0) }
         mainViewModel.sidebarViewModel.onChooseRepository = { [weak self] in self?.chooseRepository() }
+        mainViewModel.sidebarViewModel.onSetUpRepository = { [weak self] in self?.setUpRepository($0) }
         return mainViewModel
     }
 }

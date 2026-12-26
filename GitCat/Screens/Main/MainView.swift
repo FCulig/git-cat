@@ -33,5 +33,9 @@ struct MainView: View {
         .background(AppColor.background)
         // The sidebar shares its top row with the window's traffic lights.
         .ignoresSafeArea()
+        .sheet(item: Binding(get: { viewModel.addRemoteViewModel },
+                             set: { if $0 == nil { viewModel.dismissAddRemote() } })) {
+            AddRemoteView(viewModel: $0)
+        }
     }
 }
