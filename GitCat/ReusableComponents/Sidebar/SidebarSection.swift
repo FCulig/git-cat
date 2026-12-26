@@ -30,7 +30,7 @@ struct SidebarSection<Content: View>: View {
             Text(title)
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(AppColor.tertiaryText)
-                .padding(.horizontal, 8)
+                .padding(.horizontal, 6)
         }
     }
 }

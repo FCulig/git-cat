@@ -27,7 +27,9 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             titleBar
+                .padding(.horizontal, 12)
             repository
+                .padding(.horizontal, 12)
 
             List {
                 workspace
@@ -37,7 +39,6 @@ struct SidebarView: View {
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
         }
-        .padding(.horizontal, 12)
         .font(.system(size: 13))
         .foregroundStyle(AppColor.primaryText)
         .frame(width: Self.width)
@@ -197,7 +198,7 @@ private extension SidebarView {
                     }
                 }
                 .buttonStyle(.plain)
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(.sidebarRow)
                 .listRowBackground(Color.clear)
             }
         }

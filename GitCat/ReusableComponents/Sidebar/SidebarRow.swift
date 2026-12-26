@@ -39,9 +39,14 @@ struct SidebarRow<Title: View, Accessory: View>: View {
                 .fill(isSelected ? AppColor.sidebarSelection : .clear)
         )
         .contentShape(Rectangle())
-        .listRowInsets(EdgeInsets())
+        .listRowInsets(.sidebarRow)
         .listRowBackground(Color.clear)
     }
+}
+
+extension EdgeInsets {
+    /// Reduces the 16 pt inset that a sidebar `List` adds to its rows to 12 pt.
+    static let sidebarRow = EdgeInsets(top: 0, leading: -4, bottom: 0, trailing: -4)
 }
 
 extension SidebarRow where Accessory == EmptyView {
