@@ -239,13 +239,15 @@ private extension ChangesListView {
                 .commitFieldStyle()
 
             HStack {
-                Toggle(isOn: $viewModel.pushesAfterCommit) {
-                    Text("Push to \(viewModel.remoteName)")
-                        .font(.system(size: 12))
-                        .foregroundStyle(AppColor.secondaryText)
+                if viewModel.hasRemote {
+                    Toggle(isOn: $viewModel.pushesAfterCommit) {
+                        Text("Push to \(viewModel.remoteName)")
+                            .font(.system(size: 12))
+                            .foregroundStyle(AppColor.secondaryText)
+                    }
+                    .toggleStyle(CheckboxToggleStyle())
+                    .fixedSize()
                 }
-                .toggleStyle(CheckboxToggleStyle())
-                .fixedSize()
 
                 Spacer()
 

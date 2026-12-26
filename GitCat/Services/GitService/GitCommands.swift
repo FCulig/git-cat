@@ -43,6 +43,7 @@ enum GitCommands: String {
     case removeAdded = "git rm -f --"
     /// Prints "<commits ahead>\t<commits behind>" compared to the current branch's upstream. Fails without an upstream.
     case upstreamComparison = "git rev-list --left-right --count 'HEAD...@{upstream}'"
+    case upstreamCommitCount = "git rev-list --count '@{upstream}'"
     /// E.g. "origin/main". Fails without an upstream.
     case upstreamName = "git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}'"
     case unstage = "git restore --staged --"

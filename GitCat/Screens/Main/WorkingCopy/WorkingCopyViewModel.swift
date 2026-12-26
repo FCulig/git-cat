@@ -17,6 +17,13 @@ enum WorkingCopyOperation {
     case commit
 }
 
+// MARK: - SyncError -
+
+struct SyncError: Equatable {
+    let title: String
+    let message: String
+}
+
 // MARK: - WorkingCopyViewModel -
 
 @MainActor
@@ -44,6 +51,7 @@ final class WorkingCopyViewModel: ObservableObject {
     @Published private(set) var diffViewModel: DiffViewModel?
     @Published private(set) var operation: WorkingCopyOperation?
     @Published private(set) var toast: String?
+    @Published var syncError: SyncError?
     @Published var summary = ""
     @Published var pushesAfterCommit = false
     @Published var filesToDiscard: [ChangedFile] = []
@@ -129,7 +137,7 @@ extension WorkingCopyViewModel {
     }
 
     var commitTitle: String {
-        let action = pushesAfterCommit ? "Commit & Push" : "Commit"
+        let action = pushesAfterCommit && hasRemote ? "Commit & Push" : "Commit"
         guard !stagedFiles.isEmpty else { return action }
         return "\(action) \(stagedFiles.count) File\(stagedFiles.count == 1 ? "" : "s")"
     }
@@ -163,6 +171,55 @@ extension WorkingCopyViewModel {
         case 1: return "1 new commit on \(upstream.remote)"
         default: return "\(upstream.behind) new commits on \(upstream.remote)"
         }
+    }
+}
+
+// MARK: - Availability of fetch, pull and push -
+
+extension WorkingCopyViewModel {
+    var fetchUnavailableReason: String? {
+        syncUnavailableReason
+    }
+
+    var pullUnavailableReason: String? {
+        if let syncUnavailableReason { return syncUnavailableReason }
+        guard let branchName else { return "No branch is checked out. Check out a branch to pull." }
+        guard let upstream else { return "\(branchName) has no remote branch to pull from." }
+        guard upstream.behind > 0 else {
+            return "There is nothing to pull from \(upstream.name). Fetch to check for new commits."
+        }
+        return upstream.ahead > 0 ? divergedReason(upstream) : nil
+    }
+
+    var pushUnavailableReason: String? {
+        if let syncUnavailableReason { return syncUnavailableReason }
+        guard branchName != nil else { return "No branch is checked out. Check out a branch to push." }
+        guard lastCommit != nil else { return "There are no commits to push." }
+        guard let upstream = publishedUpstream else { return nil }
+        guard upstream.ahead > 0 else { return "There are no new commits to push to \(upstream.name)." }
+        return upstream.behind > 0 ? divergedReason(upstream) : nil
+    }
+
+    var fetchHelp: String {
+        fetchUnavailableReason ?? "Check \(remoteName) for new commits"
+    }
+
+    var pullHelp: String {
+        pullUnavailableReason ?? "Pull new commits from \(upstream?.name ?? remoteName)"
+    }
+
+    var pushHelp: String {
+        pushUnavailableReason ?? (publishedUpstream == nil ? "Publish \(branchTitle) to \(remoteName)"
+                                                           : "Push commits to \(pushDestination)")
+    }
+
+    private var syncUnavailableReason: String? {
+        if !hasRemote { return "This repository has no remote. Add a remote first." }
+        return operation == nil ? nil : "Wait until the current operation is complete."
+    }
+
+    private func divergedReason(_ upstream: UpstreamStatus) -> String {
+        "\(branchTitle) and \(upstream.name) have different commits. Merge or rebase in a terminal first."
     }
 }
 
@@ -271,7 +328,7 @@ extension WorkingCopyViewModel {
     func commit() {
         guard canCommit else { return }
         let summary = summary.trimmingCharacters(in: .whitespacesAndNewlines)
-        let pushes = pushesAfterCommit
+        let pushes = pushesAfterCommit && hasRemote
 
         perform(.commit, successMessage: { viewModel in
             viewModel.summary = ""
@@ -451,9 +508,22 @@ private extension WorkingCopyViewModel {
             } catch {
                 guard let self else { return }
                 if operation != nil { self.operation = nil }
-                showToast(error.localizedDescription)
+                show(error, from: operation)
             }
         }
+    }
+
+    func show(_ error: Error, from operation: WorkingCopyOperation?) {
+        let title: String
+        switch operation {
+        case .fetch: title = "Could not fetch from \(remoteName)"
+        case .pull: title = "Could not pull from \(remoteName)"
+        case .push: title = "Could not push to \(remoteName)"
+        case .commit, nil:
+            showToast(error.localizedDescription)
+            return
+        }
+        syncError = SyncError(title: title, message: (error as? GitError)?.syncMessage ?? error.localizedDescription)
     }
 
     func showToast(_ message: String) {

@@ -37,6 +37,37 @@ struct GitError: LocalizedError {
     var errorDescription: String? { message }
 }
 
+// MARK: - Explaining failed syncs -
+
+extension GitError {
+    private static let syncExplanations: [(patterns: [String], explanation: String)] = [
+        (["Could not resolve host", "Failed to connect", "Couldn't connect to server", "Network is unreachable",
+          "Connection timed out", "Operation timed out", "Connection refused", "No route to host"],
+         "GitCat could not connect to the remote. Check your internet connection and the URL of the remote."),
+        (["Host key verification failed"],
+         "The SSH host key of the remote is not trusted. Connect to the host once in a terminal to accept the key."),
+        (["could not read Username", "could not read Password", "Authentication failed", "Permission denied (",
+          "returned error: 401", "returned error: 403"],
+         "The remote refused access. Check your git credentials or your SSH key."),
+        (["Repository not found", "does not appear to be a git repository"],
+         "Git did not find the remote repository. Check the URL of the remote and your access rights."),
+        (["(fetch first)", "(non-fast-forward)"],
+         "The remote branch has commits that you do not have. Fetch, then include these commits before you push."),
+        (["Not possible to fast-forward", "Need to specify how to reconcile divergent branches"],
+         "Your branch and the remote branch have different commits. Merge or rebase in a terminal, then try again."),
+        (["would be overwritten by merge"],
+         "The new commits change files that you also changed. Commit or discard your changes, then pull again."),
+        (["no tracking information", "no such ref was fetched"],
+         "The branch has no remote branch to pull from.")
+    ]
+
+    /// Git's own output stays below the explanation, since e.g. a hook can print any of the patterns.
+    var syncMessage: String {
+        let match = Self.syncExplanations.first { $0.patterns.contains(where: message.contains) }
+        return match.map { "\($0.explanation)\n\n\(message)" } ?? message
+    }
+}
+
 // MARK: - GitService -
 class GitService {
     // MARK: - Public properties -
@@ -169,6 +200,9 @@ extension GitService {
 
     /// Pushes to the upstream. A branch without one gets published to `origin`, or the only remote there is.
     @MainActor func push() async throws {
+        guard currentBranchSubject.value != nil else {
+            throw GitError(message: "No branch is checked out. Check out a branch before you push.")
+        }
         let upstream = upstreamSubject.value
         if let upstream, upstream.branch == currentBranchSubject.value {
             try await performAndRefresh([GitCommands.push.rawValue])
@@ -302,7 +336,13 @@ private extension GitService {
 
         let comparison = shellService.run(GitCommands.upstreamComparison.rawValue)
         let counts = comparison.output.split(whereSeparator: \.isWhitespace).compactMap { Int($0) }
-        guard comparison.succeeded, counts.count == 2 else { return UpstreamStatus(name: name, ahead: 0, behind: 0) }
+        guard comparison.succeeded, counts.count == 2 else {
+            // Before the first commit there is no HEAD to compare, so every commit on the upstream is new.
+            let count = shellService.execute(GitCommands.upstreamCommitCount.rawValue)
+            return UpstreamStatus(name: name,
+                                  ahead: 0,
+                                  behind: Int(count.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0)
+        }
 
         return UpstreamStatus(name: name, ahead: counts[0], behind: counts[1])
     }

@@ -57,6 +57,17 @@ struct PlainPillButtonStyle: ButtonStyle {
     var size: Size = .regular
 
     func makeBody(configuration: Configuration) -> some View {
+        PlainPillLabel(size: size, configuration: configuration)
+    }
+}
+
+private struct PlainPillLabel: View {
+    @Environment(\.isEnabled) private var isEnabled
+
+    let size: PlainPillButtonStyle.Size
+    let configuration: ButtonStyleConfiguration
+
+    var body: some View {
         configuration.label
             .font(.system(size: size == .small ? 12 : 13, weight: .medium))
             .foregroundStyle(AppColor.primaryText)
@@ -65,7 +76,7 @@ struct PlainPillButtonStyle: ButtonStyle {
             .frame(height: size == .small ? 26 : 32)
             .background(Capsule().fill(AppColor.secondaryBackground))
             .contentShape(Capsule())
-            .opacity(configuration.isPressed ? 0.8 : 1)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.35)
     }
 }
 

@@ -47,6 +47,14 @@ struct WorkingCopyView: View {
         } message: {
             Text(viewModel.discardMessage)
         }
+        .alert(viewModel.syncError?.title ?? "",
+               isPresented: Binding(get: { viewModel.syncError != nil },
+                                    set: { if !$0 { viewModel.syncError = nil } }),
+               presenting: viewModel.syncError) { _ in
+            Button("OK", role: .cancel) { }
+        } message: { error in
+            Text(error.message)
+        }
     }
 }
 
@@ -68,25 +76,31 @@ private extension WorkingCopyView {
 
             Spacer()
 
-            if viewModel.hasRemote {
-                Button(action: viewModel.fetch) {
-                    busyLabel(viewModel.fetchTitle, isBusy: viewModel.operation == .fetch)
-                }
-                .buttonStyle(HeaderTextButtonStyle())
+            Button(action: viewModel.fetch) {
+                busyLabel(viewModel.fetchTitle, isBusy: viewModel.operation == .fetch)
+            }
+            .buttonStyle(HeaderTextButtonStyle(isBusy: viewModel.operation == .fetch))
+            .disabled(viewModel.fetchUnavailableReason != nil)
+            .help(viewModel.fetchHelp)
 
-                Button(action: viewModel.pull) {
-                    busyLabel(viewModel.pullTitle, isBusy: viewModel.operation == .pull)
-                }
-                .buttonStyle(HeaderTextButtonStyle())
+            Button(action: viewModel.pull) {
+                busyLabel(viewModel.pullTitle, isBusy: viewModel.operation == .pull)
+            }
+            .buttonStyle(HeaderTextButtonStyle(isBusy: viewModel.operation == .pull))
+            .disabled(viewModel.pullUnavailableReason != nil)
+            .help(viewModel.pullHelp)
 
-                Button(viewModel.pushTitle, action: viewModel.push)
-                    .buttonStyle(PlainPillButtonStyle(size: .small))
-            } else {
+            Button(viewModel.pushTitle, action: viewModel.push)
+                .buttonStyle(PlainPillButtonStyle(size: .small))
+                .disabled(viewModel.pushUnavailableReason != nil)
+                .help(viewModel.pushHelp)
+
+            if !viewModel.hasRemote {
                 Button("Add Remote…", action: viewModel.addRemote)
                     .buttonStyle(PlainPillButtonStyle(size: .small))
+                    .disabled(viewModel.operation != nil)
             }
         }
-        .disabled(viewModel.operation != nil)
         .padding(.horizontal, 24)
         .frame(height: Self.headerHeight)
         .background(TitleBarDoubleClickArea())
@@ -143,7 +157,8 @@ private extension WorkingCopyView {
             if viewModel.commitsToPush > 0 {
                 Button(viewModel.pushCommitsTitle, action: viewModel.push)
                     .buttonStyle(PrimaryPillButtonStyle())
-                    .disabled(viewModel.operation != nil)
+                    .disabled(viewModel.pushUnavailableReason != nil)
+                    .help(viewModel.pushHelp)
                     .padding(.top, 14)
             }
         }
@@ -222,14 +237,17 @@ private struct PushProgressView: View {
 
 /// Text only button that brightens on hover.
 private struct HeaderTextButtonStyle: ButtonStyle {
+    let isBusy: Bool
+
     func makeBody(configuration: Configuration) -> some View {
-        HeaderTextButton(configuration: configuration)
+        HeaderTextButton(isBusy: isBusy, configuration: configuration)
     }
 
     private struct HeaderTextButton: View {
         @Environment(\.isEnabled) private var isEnabled
         @State private var isHovered = false
 
+        let isBusy: Bool
         let configuration: ButtonStyleConfiguration
 
         var body: some View {
@@ -237,7 +255,7 @@ private struct HeaderTextButtonStyle: ButtonStyle {
                 .font(.system(size: 13))
                 .foregroundStyle(isHovered && isEnabled ? AppColor.primaryText : AppColor.secondaryText)
                 .contentShape(Rectangle())
-                .opacity(configuration.isPressed ? 0.7 : 1)
+                .opacity(isEnabled || isBusy ? (configuration.isPressed ? 0.7 : 1) : 0.35)
                 .onHover { isHovered = $0 }
         }
     }

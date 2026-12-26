@@ -62,4 +62,20 @@ final class AddRemoteTests: XCTestCase {
         XCTAssertFalse(viewModel.isWorking)
         XCTAssertEqual(shellService.execute("git remote", in: directory.path), "")
     }
+
+    func testCommitOnlyPushesWithRemote() async throws {
+        let viewModel = WorkingCopyViewModel(gitService: gitService)
+        viewModel.pushesAfterCommit = true
+        XCTAssertFalse(viewModel.hasRemote)
+        XCTAssertEqual(viewModel.commitTitle, "Commit")
+
+        let updated = expectation(description: "Remotes are updated")
+        let cancellable = viewModel.$remotes.sink { if $0 == ["origin"] { updated.fulfill() } }
+        defer { cancellable.cancel() }
+        try await gitService.addRemote(name: "origin", url: "https://example.com/repository.git")
+        await fulfillment(of: [updated], timeout: 5)
+
+        XCTAssertTrue(viewModel.hasRemote)
+        XCTAssertEqual(viewModel.commitTitle, "Commit & Push")
+    }
 }

@@ -73,6 +73,7 @@
 		7A10C4E2B95D4F0E8C31A602 /* AddRemoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A10C4E2B95D4F0E8C31A601 /* AddRemoteView.swift */; };
 		7A10C4E2B95D4F0E8C31A604 /* AddRemoteViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A10C4E2B95D4F0E8C31A603 /* AddRemoteViewModel.swift */; };
 		7A10C4E2B95D4F0E8C31A606 /* AddRemoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A10C4E2B95D4F0E8C31A605 /* AddRemoteTests.swift */; };
+		7A10C4E2B95D4F0E8C31A612 /* SyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A10C4E2B95D4F0E8C31A611 /* SyncTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -168,6 +169,7 @@
 		7A10C4E2B95D4F0E8C31A601 /* AddRemoteView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddRemoteView.swift; sourceTree = "<group>"; };
 		7A10C4E2B95D4F0E8C31A603 /* AddRemoteViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddRemoteViewModel.swift; sourceTree = "<group>"; };
 		7A10C4E2B95D4F0E8C31A605 /* AddRemoteTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AddRemoteTests.swift; sourceTree = "<group>"; };
+		7A10C4E2B95D4F0E8C31A611 /* SyncTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SyncTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -426,6 +428,7 @@
 			children = (
 				D01F56212AC455B800AF4342 /* GitCatTests.swift */,
 				7A10C4E2B95D4F0E8C31A605 /* AddRemoteTests.swift */,
+				7A10C4E2B95D4F0E8C31A611 /* SyncTests.swift */,
 				295A474A903C267C5B0F9FA4 /* RepositorySetupServiceTests.swift */,
 			);
 			path = GitCatTests;
@@ -820,6 +823,7 @@
 			files = (
 				D01F56222AC455B800AF4342 /* GitCatTests.swift in Sources */,
 				7A10C4E2B95D4F0E8C31A606 /* AddRemoteTests.swift in Sources */,
+				7A10C4E2B95D4F0E8C31A612 /* SyncTests.swift in Sources */,
 				43865C80DAF9ADDD03E83593 /* RepositorySetupServiceTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
