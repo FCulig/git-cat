@@ -7,6 +7,7 @@
 
 import AppKit
 import Combine
+import Lottie
 
 // MARK: - CatIdleClip -
 
@@ -40,8 +41,9 @@ enum CatIdleClip: String, CaseIterable {
 final class CatIdleAnimator: ObservableObject {
     // MARK: - Public properties -
 
-    /// Clip that is currently playing, `nil` while the cat rests.
+    /// Clip that is playing or, while the cat rests, played last.
     @Published private(set) var clip: CatIdleClip?
+    @Published private(set) var isPlaying = false
 
     var isPaused = false {
         didSet { if isPaused { stop() } else { rearm() } }
@@ -82,7 +84,18 @@ extension CatIdleAnimator {
     func stop() {
         task?.cancel()
         task = nil
-        clip = nil
+        isPlaying = false
+    }
+
+    var playbackMode: LottiePlaybackMode {
+        guard let clip else { return .paused(at: .frame(0)) }
+        guard isPlaying else {
+            // Rests on the clip's last frame, which looks the same as frame 0. Lottie's main thread engine eases to
+            // the last frame of a finished clip for 0.25 s, so moving to another frame in that time rewinds through
+            // all clips in between and the cat shakes its head.
+            return .paused(at: .marker(clip.markerName, position: .end))
+        }
+        return .playing(.marker(clip.markerName, loopMode: .playOnce))
     }
 }
 
@@ -100,7 +113,7 @@ private extension CatIdleAnimator {
                 try? await Task.sleep(for: .seconds(clip.duration))
                 guard !Task.isCancelled else { return }
 
-                self?.clip = nil
+                self?.isPlaying = false
                 try? await Task.sleep(for: .seconds(2.2 + .random(in: 0...1.6)))
             }
         }
@@ -110,6 +123,7 @@ private extension CatIdleAnimator {
         let clip = CatIdleClip.allCases[nextClipIndex % CatIdleClip.allCases.count]
         nextClipIndex += 1
         self.clip = clip
+        isPlaying = true
         return clip
     }
 }

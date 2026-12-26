@@ -32,7 +32,7 @@ struct CatIdleGlyphView: View {
         LottieView(animation: colorScheme == .dark ? Self.darkAnimation : Self.lightAnimation)
             .configuration(Self.configuration)
             .resizable()
-            .playbackMode(playbackMode)
+            .playbackMode(animator.playbackMode)
             .aspectRatio(Self.aspectRatio, contentMode: .fit)
             .onAppear(perform: updateAnimator)
             .onDisappear(perform: animator.stop)
@@ -43,11 +43,6 @@ struct CatIdleGlyphView: View {
 // MARK: - Private methods -
 
 private extension CatIdleGlyphView {
-    var playbackMode: LottiePlaybackMode {
-        guard let clip = animator.clip else { return .paused(at: .frame(0)) }
-        return .playing(.marker(clip.markerName, loopMode: .playOnce))
-    }
-
     func updateAnimator() {
         animator.isPaused = reduceMotion
         if !animator.isPaused { animator.start() }

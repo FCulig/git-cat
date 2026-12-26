@@ -45,7 +45,6 @@ final class WorkingCopyViewModel: ObservableObject {
     @Published private(set) var operation: WorkingCopyOperation?
     @Published private(set) var toast: String?
     @Published var summary = ""
-    @Published var commitDescription = ""
     @Published var pushesAfterCommit = false
     @Published var filesToDiscard: [ChangedFile] = []
 
@@ -197,6 +196,22 @@ extension WorkingCopyViewModel {
         }
     }
 
+    func selectAllInSection() {
+        guard let file = selectedFile ?? stagedFiles.first ?? unstagedFiles.first else { return }
+        selectionAnchor = selectionAnchor ?? file
+        setSelection(file.isStaged ? stagedFiles : unstagedFiles, focusing: file)
+    }
+
+    /// Returns `false` when none of the files are on the other side of the index, e.g. when dropped onto their own
+    /// section.
+    func move(fileIDs: [String], toStaged staged: Bool) -> Bool {
+        let ids = Set(fileIDs)
+        let files = (staged ? unstagedFiles : stagedFiles).filter { ids.contains($0.id) }
+        guard !files.isEmpty else { return false }
+        toggleStage(files)
+        return true
+    }
+
     func refresh() async {
         let files = stagedFiles + unstagedFiles
         await gitService.refresh()
@@ -250,12 +265,10 @@ extension WorkingCopyViewModel {
     func commit() {
         guard canCommit else { return }
         let summary = summary.trimmingCharacters(in: .whitespacesAndNewlines)
-        let description = commitDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         let pushes = pushesAfterCommit
 
         perform(.commit, successMessage: { viewModel in
             viewModel.summary = ""
-            viewModel.commitDescription = ""
             // Pushing shows its own toast once it's done.
             if pushes {
                 viewModel.push()
@@ -263,7 +276,7 @@ extension WorkingCopyViewModel {
             }
             return "Committed \(viewModel.lastCommit?.hash ?? "") to \(viewModel.branchTitle)"
         }) { [gitService] in
-            try await gitService.commit(summary: summary, description: description)
+            try await gitService.commit(message: summary)
         }
     }
 

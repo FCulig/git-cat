@@ -66,16 +66,19 @@ extension ShellService {
             return ShellResult(output: "", errorOutput: error.localizedDescription, exitCode: -1)
         }
 
-        // Both pipes are drained at the same time, otherwise a command that fills one of them blocks forever.
-        var errorData = Data()
-        let errorReading = DispatchGroup()
-        errorReading.enter()
-        DispatchQueue.global(qos: .userInitiated).async {
+        // Both pipes are drained at the same time, otherwise a command that fills one of them blocks forever. Stderr is
+        // read on a thread of its own: callers block Swift concurrency threads while they wait here, and once those
+        // fill the user-initiated width, a block sent to the global queue never runs, so every caller waits forever.
+        nonisolated(unsafe) var errorData = Data()
+        let errorRead = DispatchSemaphore(value: 0)
+        let errorReader = Thread {
             errorData = errorPipe.fileHandleForReading.readDataToEndOfFile()
-            errorReading.leave()
+            errorRead.signal()
         }
+        errorReader.qualityOfService = .userInitiated
+        errorReader.start()
         let outputData = outputPipe.fileHandleForReading.readDataToEndOfFile()
-        errorReading.wait()
+        errorRead.wait()
         task.waitUntilExit()
 
         let result = ShellResult(output: String(decoding: outputData, as: UTF8.self),

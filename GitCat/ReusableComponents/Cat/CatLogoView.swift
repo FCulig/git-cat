@@ -25,7 +25,7 @@ struct CatLogoView: View {
         LottieView(animation: Self.animation)
             .configuration(Self.configuration)
             .resizable()
-            .playbackMode(playbackMode)
+            .playbackMode(animator.playbackMode)
             .frame(width: size, height: size)
             .shadow(color: .black.opacity(0.12), radius: 15, y: 10)
             .onAppear(perform: updateAnimator)
@@ -38,11 +38,6 @@ struct CatLogoView: View {
 // MARK: - Private methods -
 
 private extension CatLogoView {
-    var playbackMode: LottiePlaybackMode {
-        guard let clip = animator.clip else { return .paused(at: .frame(0)) }
-        return .playing(.marker(clip.markerName, loopMode: .playOnce))
-    }
-
     func updateAnimator() {
         animator.isPaused = !isAnimating || reduceMotion
         if !animator.isPaused { animator.start() }

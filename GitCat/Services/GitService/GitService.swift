@@ -151,12 +151,8 @@ extension GitService {
         try await performAndRefresh(files.flatMap(discardCommands(for:)))
     }
 
-    @MainActor func commit(summary: String, description: String) async throws {
-        var command = "\(GitCommands.commit.rawValue) -m \(summary.shellQuoted)"
-        if !description.isEmpty {
-            command += " -m \(description.shellQuoted)"
-        }
-        try await performAndRefresh([command])
+    @MainActor func commit(message: String) async throws {
+        try await performAndRefresh(["\(GitCommands.commit.rawValue) -m \(message.shellQuoted)"])
     }
 
     @MainActor func fetch() async throws {
